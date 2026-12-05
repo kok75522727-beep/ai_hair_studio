@@ -24,10 +24,9 @@ jobs:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      - name: Initialize Android & Force compileSdk 35 on all plugins
+      - name: Initialize Android & SDK Versions
         run: |
           flutter create . --platforms=android
-          
           if [ -f android/app/build.gradle ]; then
             sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 35/g' android/app/build.gradle
             sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 35/g' android/app/build.gradle
@@ -36,44 +35,10 @@ jobs:
             sed -i 's/targetSdk = flutter.targetSdkVersion/targetSdk = 35/g' android/app/build.gradle
             sed -i 's/targetSdkVersion flutter.targetSdkVersion/targetSdkVersion 35/g' android/app/build.gradle
           fi
-
           if [ -f android/app/build.gradle.kts ]; then
             sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 35/g' android/app/build.gradle.kts
             sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/g' android/app/build.gradle.kts
             sed -i 's/targetSdk = flutter.targetSdkVersion/targetSdk = 35/g' android/app/build.gradle.kts
-          fi
-
-          if [ -f android/build.gradle ]; then
-            cat << 'EOF' >> android/build.gradle
-
-          subprojects {
-              afterEvaluate { project ->
-                  if (project.hasProperty('android')) {
-                      project.android {
-                          if (compileSdkVersion == null) {
-                              compileSdkVersion 35
-                          }
-                      }
-                  }
-              }
-          }
-          EOF
-          fi
-
-          if [ -f android/build.gradle.kts ]; then
-            cat << 'EOF' >> android/build.gradle.kts
-
-          subprojects {
-              afterEvaluate {
-                  extensions.findByName("android")?.let { ext ->
-                      val androidExt = ext as com.android.build.gradle.BaseExtension
-                      if (androidExt.compileSdkVersion == null) {
-                          androidExt.compileSdkVersion(35)
-                      }
-                  }
-              }
-          }
-          EOF
           fi
 
       - name: Add Camera & Mic Permissions
@@ -81,8 +46,11 @@ jobs:
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's/<application/<uses-permission android:name="android.permission.CAMERA" \/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="com.android.vending.BILLING" \/>\n    <application/' $MANIFEST
 
-      - name: Get dependencies
-        run: flutter pub get
+      - name: Get dependencies & Patch plugin compileSdk
+        run: |
+          flutter pub get
+          find ~/.pub-cache -name "build.gradle" -exec sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 35/g' {} +
+          find ~/.pub-cache -name "build.gradle" -exec sed -i 's/compileSdk flutter.compileSdkVersion/compileSdk 35/g' {} +
 
       - name: Build Release APK
         run: flutter build apk --release
