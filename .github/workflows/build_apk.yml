@@ -24,7 +24,7 @@ jobs:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      - name: Initialize Android & Force Kotlin 2.0.21 + SDK 35
+      - name: Initialize Android & Update SDK + Kotlin 2.0.21
         run: |
           flutter create . --platforms=android
           python3 -c '
@@ -33,17 +33,29 @@ jobs:
           for path in glob.glob("android/**/build.gradle*", recursive=True) + glob.glob("android/**/settings.gradle*", recursive=True):
               with open(path, "r", encoding="utf-8") as f:
                   s = f.read()
+
               s = re.sub(r"compileSdk\s*=\s*flutter\.compileSdkVersion", "compileSdk = 35", s)
               s = re.sub(r"compileSdkVersion\s+flutter\.compileSdkVersion", "compileSdkVersion 35", s)
               s = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 23", s)
               s = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 23", s)
               s = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 35", s)
               s = re.sub(r"targetSdkVersion\s+flutter\.targetSdkVersion", "targetSdkVersion 35", s)
-              s = re.sub(r"(id\s+[\"'\'']org\.jetbrains\.kotlin\.android[\"'\'']\s+version\s+)[\"'\''][^\"'\'']+[\"'\'']", r"\g<1>\"2.0.21\"", s)
-              s = s.replace("\\\"2.0.21\\\"", "\"2.0.21\"")
-              s = re.sub(r"(ext\.kotlin_version\s*=\s*)[\"'\''][^\"'\'']+[\"'\'']", r"\g<1>\"2.0.21\"", s)
+
+              lines = []
+              for line in s.splitlines():
+                  if "org.jetbrains.kotlin.android" in line and "version" in line:
+                      line = re.sub(r"(version\s+)[\x27\"][^\x27\"]+[\x27\"]", r"\g<1>\"2.0.21\"", line)
+                  elif "ext.kotlin_version" in line:
+                      line = re.sub(r"=\s*[\x27\"][^\x27\"]+[\x27\"]", "= \"2.0.21\"", line)
+                  lines.append(line)
+
               with open(path, "w", encoding="utf-8") as f:
-                  f.write(s)
+                  f.write("\n".join(lines) + "\n")
+
+          with open("android/settings.gradle", "r", encoding="utf-8") as f:
+              print("=== UPDATED android/settings.gradle ===")
+              for idx, l in enumerate(f.read().splitlines(), 1):
+                  print(f"{idx}: {l}")
           '
 
       - name: Add Camera & Mic Permissions
