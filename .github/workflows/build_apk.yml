@@ -46,11 +46,11 @@ jobs:
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's/<application/<uses-permission android:name="android.permission.CAMERA" \/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="com.android.vending.BILLING" \/>\n    <application/' $MANIFEST
 
-      - name: Get dependencies & Patch plugin compileSdk
+      - name: Get dependencies & Fix speech_to_text compileSdk
         run: |
           flutter pub get
-          find ~/.pub-cache -name "build.gradle" -exec sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 35/g' {} +
-          find ~/.pub-cache -name "build.gradle" -exec sed -i 's/compileSdk flutter.compileSdkVersion/compileSdk 35/g' {} +
+          PUB_CACHE_DIR=$(flutter pub cache list >/dev/null 2>&1; echo "${PUB_CACHE:-$HOME/.pub-cache}")
+          find "$PUB_CACHE_DIR" -path "*speech_to_text*/android/build.gradle" -exec sed -i 's/android {/android {\n    compileSdkVersion 35/g' {} +
 
       - name: Build Release APK
         run: flutter build apk --release
