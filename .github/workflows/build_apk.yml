@@ -30,7 +30,7 @@ jobs:
           python3 -c '
           import glob, re
 
-          for path in glob.glob("android/**/build.gradle*", recursive=True) + glob.glob("android/**/settings.gradle*", recursive=True) + glob.glob("android/gradle.properties"):
+          for path in glob.glob("android/**/build.gradle*", recursive=True) + glob.glob("android/**/settings.gradle*", recursive=True):
               with open(path, "r", encoding="utf-8") as f:
                   s = f.read()
               s = re.sub(r"compileSdk\s*=\s*flutter\.compileSdkVersion", "compileSdk = 35", s)
@@ -39,14 +39,10 @@ jobs:
               s = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 23", s)
               s = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 35", s)
               s = re.sub(r"targetSdkVersion\s+flutter\.targetSdkVersion", "targetSdkVersion 35", s)
-              s = re.sub(r"(org\.jetbrains\.kotlin\.android.*?version\s+[\"'\''])[0-9.]+([\"'\''])", r"\g<1>2.0.21\2", s)
-              s = re.sub(r"(kotlin_version\s*=\s*[\"'\'']?)[0-9.]+([\"'\'']?)", r"\g<1>2.0.21\2", s)
+              s = re.sub(r"(id\s+[\"'\'']org\.jetbrains\.kotlin\.android[\"'\'']\s+version\s+)[\"'\''][^\"'\'']+[\"'\'']", r"\g<1>\"2.0.21\"", s)
+              s = re.sub(r"(ext\.kotlin_version\s*=\s*)[\"'\''][^\"'\'']+[\"'\'']", r"\g<1>\"2.0.21\"", s)
               with open(path, "w", encoding="utf-8") as f:
                   f.write(s)
-
-          print("=== settings.gradle ===")
-          for sg in glob.glob("android/settings.gradle*"):
-              print(open(sg).read())
           '
 
       - name: Add Camera & Mic Permissions
