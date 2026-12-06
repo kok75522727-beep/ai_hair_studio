@@ -43,18 +43,24 @@ jobs:
               s = re.sub(r"targetSdkVersion\s+flutter\.targetSdkVersion", "targetSdkVersion 35", s)
 
               s = re.sub(
-                  r'(org\.jetbrains\.kotlin\.android[\x27"\)]*\s+version\s+)[\x27"][^\x27"]+[\x27"]',
+                  r'(org\.jetbrains\.kotlin\.android[\s\S]*?version\s+)["\x27][^"\x27]+["\x27]',
                   lambda m: m.group(1) + q + "2.0.21" + q,
                   s,
               )
               s = re.sub(
-                  r'(ext\.kotlin_version\s*=\s*)[\x27"][^\x27"]+[\x27"]',
+                  r'(ext\.kotlin_version\s*=\s*)["\x27][^"\x27]+["\x27]',
                   lambda m: m.group(1) + q + "2.0.21" + q,
                   s,
               )
 
               with open(path, "w", encoding="utf-8") as f:
                   f.write(s)
+
+          for sg in glob.glob("android/settings.gradle*"):
+              print(f"=== {sg} ===")
+              with open(sg, "r", encoding="utf-8") as f:
+                  for i, line in enumerate(f.read().splitlines(), 1):
+                      print(f"{i}: {line}")
           EOF
 
       - name: Add Camera & Mic Permissions
