@@ -21,13 +21,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   int _navIndex = 0;
 
-  // Camera state
   CameraController? _cameraController;
   bool _isCameraInit = false;
   String? _cameraError;
   bool _useFrontCamera = true;
 
-  // Photo & AI Makeover state
   Uint8List? _originalPhotoBytes;
   Uint8List? _aiResultPhotoBytes;
   bool _showBefore = false;
@@ -638,4 +636,3 @@ class _ActionPillButton extends StatelessWidget {
     );
   }
 }
-```[cite: 3]
