@@ -221,7 +221,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (isAuto) _autoSeed = nextSeed;
     });
 
-    // ပုံရွေးထားပြီးသား (သို့မဟုတ် ရိုက်ထားပြီးသား) ရှိနေရင် အဲဒီပုံကိုပဲ AI ဆီ ပို့မယ်
     if (_originalPhotoBytes != null) {
       await _sendBytesToAi(
         _originalPhotoBytes!,
@@ -231,11 +230,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
 
-    // Live မှာ ရှိနေချိန် နှိပ်လိုက်ရင် Live frame ကို ဓာတ်ပုံရိုက်ပြီး AI ဆီ ပို့မယ်
     if (_isCameraInit && _cameraController != null) {
       await _captureAndSendToAi(overrideCategory: isAuto ? null : prompt);
     } else {
-      // Camera မရရင် Gallery က ပုံရွေးခိုင်းမယ်
       await _pickFromGalleryAndSendToAi(overrideCategory: isAuto ? null : prompt);
     }
   }
@@ -321,7 +318,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
 
-          // Top mode pill + Before/After toggle
           Positioned(
             top: 12,
             left: 12,
@@ -384,7 +380,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
 
-          // Loading overlay while AI processes image
           if (_isProcessingAi)
             Container(
               color: Colors.black.withOpacity(0.65),
@@ -403,7 +398,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
 
-          // Bottom status banner
           Positioned(
             bottom: 0,
             left: 0,
@@ -429,7 +423,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return SafeArea(
       child: Column(
         children: [
-          // Top action bar: Live / Snap / Gallery / Flip
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
             child: Row(
@@ -465,10 +458,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
 
-          // Main Viewport
           Expanded(flex: 5, child: _buildViewport()),
 
-          // Auto button + 6 Categories
           Expanded(
             flex: 4,
             child: Padding(
@@ -647,3 +638,4 @@ class _ActionPillButton extends StatelessWidget {
     );
   }
 }
+```[cite: 3]
