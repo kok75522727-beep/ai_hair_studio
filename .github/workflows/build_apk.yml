@@ -24,53 +24,142 @@ jobs:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      - name: Initialize Android & Configure Kotlin 2.0.21 + SDK 35
+      - name: Initialize Android Base
         run: |
           rm -rf android
           flutter create . --platforms=android
-          python3 - << 'EOF'
-          import glob, re
 
-          for path in glob.glob("android/**/build.gradle*", recursive=True) + glob.glob("android/**/settings.gradle*", recursive=True):
-              with open(path, "r", encoding="utf-8") as f:
-                  content = f.read()
+      - name: Write Clean Gradle Configs (Kotlin 2.0.21 + SDK 35)
+        run: |
+          cat << 'EOF' > android/settings.gradle
+          pluginManagement {
+              def flutterSdkPath = {
+                  def properties = new Properties()
+                  file("local.properties").withInputStream { properties.load(it) }
+                  def flutterSdkPath = properties.getProperty("flutter.sdk")
+                  assert flutterSdkPath != null, "flutter.sdk not set in local.properties"
+                  return flutterSdkPath
+              }()
 
-              content = re.sub(r"compileSdk\s*=\s*flutter\.compileSdkVersion", "compileSdk = 35", content)
-              content = re.sub(r"compileSdkVersion\s+flutter\.compileSdkVersion", "compileSdkVersion 35", content)
-              content = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 23", content)
-              content = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 23", content)
-              content = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 35", content)
-              content = re.sub(r"targetSdkVersion\s+flutter\.targetSdkVersion", "targetSdkVersion 35", content)
+              includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
-              updated_lines = []
-              for line in content.splitlines():
-                  if "org.jetbrains.kotlin.android" in line and "settings.gradle" in path:
-                      updated_lines.append('    id "org.jetbrains.kotlin.android" version "2.0.21" apply false')
-                  elif "ext.kotlin_version" in line:
-                      updated_lines.append("    ext.kotlin_version = '2.0.21'")
-                  else:
-                      updated_lines.append(line)
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
 
-              new_content = "\n".join(updated_lines) + "\n"
+          plugins {
+              id "dev.flutter.flutter-plugin-loader" version "1.0.0"
+              id "com.android.application" version "8.5.2" apply false
+              id "org.jetbrains.kotlin.android" version "2.0.21" apply false
+          }
 
-              if "settings.gradle" in path and "org.jetbrains.kotlin.android" not in new_content:
-                  target = "plugins {"
-                  replacement = 'plugins {\n    id "org.jetbrains.kotlin.android" version "2.0.21" apply false'
-                  if target in new_content:
-                      new_content = new_content.replace(target, replacement, 1)
-
-              with open(path, "w", encoding="utf-8") as f:
-                  f.write(new_content)
-
-          with open("android/settings.gradle", "r", encoding="utf-8") as f:
-              print("=== FINAL android/settings.gradle ===")
-              print(f.read())
+          include ":app"
           EOF
 
-      - name: Add Camera & Mic Permissions
+          cat << 'EOF' > android/build.gradle
+          allprojects {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+
+          rootProject.buildDir = "../build"
+          subprojects {
+              project.buildDir = "${rootProject.buildDir}/${project.name}"
+          }
+          subprojects {
+              project.evaluationDependsOn(":app")
+          }
+
+          tasks.register("clean", Delete) {
+              delete rootProject.buildDir
+          }
+          EOF
+
+          cat << 'EOF' > android/app/build.gradle
+          plugins {
+              id "com.android.application"
+              id "kotlin-android"
+              id "dev.flutter.flutter-gradle-plugin"
+          }
+
+          def localProperties = new Properties()
+          def localPropertiesFile = rootProject.file("local.properties")
+          if (localPropertiesFile.exists()) {
+              localPropertiesFile.withReader("UTF-8") { reader ->
+                  localProperties.load(reader)
+              }
+          }
+
+          def flutterVersionCode = localProperties.getProperty("flutter.versionCode")
+          if (flutterVersionCode == null) {
+              flutterVersionCode = "1"
+          }
+
+          def flutterVersionName = localProperties.getProperty("flutter.versionName")
+          if (flutterVersionName == null) {
+              flutterVersionName = "1.0"
+          }
+
+          android {
+              namespace = "com.example.ai_hair_studio"
+              compileSdk = 35
+              ndkVersion = flutter.ndkVersion
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+
+              defaultConfig {
+                  applicationId = "com.example.ai_hair_studio"
+                  minSdk = 23
+                  targetSdk = 35
+                  versionCode = flutterVersionCode.toInteger()
+                  versionName = flutterVersionName
+              }
+
+              buildTypes {
+                  release {
+                      signingConfig = signingConfigs.debug
+                  }
+              }
+          }
+
+          flutter {
+              source = "../.."
+          }
+          EOF
+
+      - name: Add Permissions
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          sed -i 's/<application/<uses-permission android:name="android.permission.CAMERA" \/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="com.android.vending.BILLING" \/>\n    <application/' $MANIFEST
+          python3 - << 'EOF'
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path, "r", encoding="utf-8") as f:
+              text = f.read()
+
+          perms = [
+              '<uses-permission android:name="android.permission.CAMERA" />',
+              '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '<uses-permission android:name="android.permission.INTERNET" />',
+              '<uses-permission android:name="com.android.vending.BILLING" />',
+          ]
+          missing = "\n    ".join(p for p in perms if p not in text)
+          if missing and "<application" in text:
+              text = text.replace("<application", missing + "\n    <application", 1)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(text)
+          EOF
 
       - name: Get dependencies
         run: flutter pub get
