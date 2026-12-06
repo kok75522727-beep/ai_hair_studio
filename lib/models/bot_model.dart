@@ -25,7 +25,7 @@ const List<HairBot> hairBotsList = [
     subtitleMy: 'ဆေးဆိုးချင်တယ်',
     icon: Icons.palette_rounded,
     accentColor: Color(0xFFEC4899),
-    isVipOnly: false, // Free + VIP
+    isVipOnly: false,
   ),
   HairBot(
     id: 'haircut',
@@ -33,7 +33,7 @@ const List<HairBot> hairBotsList = [
     subtitleMy: 'ဆံပင်ညှပ်ချင်တယ်',
     icon: Icons.content_cut_rounded,
     accentColor: Color(0xFFA855F7),
-    isVipOnly: true, // AI Generative
+    isVipOnly: false,
   ),
   HairBot(
     id: 'styler',
@@ -41,7 +41,7 @@ const List<HairBot> hairBotsList = [
     subtitleMy: 'ပုံသွင်းချင်တယ်',
     icon: Icons.auto_awesome_rounded,
     accentColor: Color(0xFF8B5CF6),
-    isVipOnly: true,
+    isVipOnly: false,
   ),
   HairBot(
     id: 'care',
@@ -57,7 +57,7 @@ const List<HairBot> hairBotsList = [
     subtitleMy: 'အရှည်အတို စမ်းမယ်',
     icon: Icons.straighten_rounded,
     accentColor: Color(0xFFF472B6),
-    isVipOnly: true,
+    isVipOnly: false,
   ),
   HairBot(
     id: 'gray',
