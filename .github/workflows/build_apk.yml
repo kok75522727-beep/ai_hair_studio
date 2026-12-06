@@ -33,30 +33,47 @@ jobs:
 
           for path in glob.glob("android/**/build.gradle*", recursive=True) + glob.glob("android/**/settings.gradle*", recursive=True):
               with open(path, "r", encoding="utf-8") as f:
-                  lines = f.read().splitlines()
+                  s = f.read()
 
-              new_lines = []
-              for line in lines:
-                  line = re.sub(r"compileSdk\s*=\s*flutter\.compileSdkVersion", "compileSdk = 35", line)
-                  line = re.sub(r"compileSdkVersion\s+flutter\.compileSdkVersion", "compileSdkVersion 35", line)
-                  line = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 23", line)
-                  line = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 23", line)
-                  line = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 35", line)
-                  line = re.sub(r"targetSdkVersion\s+flutter\.targetSdkVersion", "targetSdkVersion 35", line)
-
-                  if "org.jetbrains.kotlin.android" in line and "settings.gradle" in path:
-                      line = '    id "org.jetbrains.kotlin.android" version "2.0.21" apply false'
-                  elif "ext.kotlin_version" in line:
-                      line = "    ext.kotlin_version = '2.0.21'"
-
-                  new_lines.append(line)
+              s = re.sub(r"compileSdk\s*=\s*flutter\.compileSdkVersion", "compileSdk = 35", s)
+              s = re.sub(r"compileSdkVersion\s+flutter\.compileSdkVersion", "compileSdkVersion 35", s)
+              s = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 23", s)
+              s = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 23", s)
+              s = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 35", s)
+              s = re.sub(r"targetSdkVersion\s+flutter\.targetSdkVersion", "targetSdkVersion 35", s)
+              s = re.sub(r'(kotlin_version\s*=\s*)["\x27][^"\x27]+["\x27"]', r'\g<1>"2.0.21"', s)
 
               with open(path, "w", encoding="utf-8") as f:
-                  f.write("\n".join(new_lines) + "\n")
+                  f.write(s)
 
-          with open("android/settings.gradle", "r", encoding="utf-8") as f:
-              print("=== android/settings.gradle ===")
-              print(f.read())
+          for sg in glob.glob("android/settings.gradle*"):
+              with open(sg, "r", encoding="utf-8") as f:
+                  s = f.read()
+
+              s = re.sub(
+                  r'id\s*\(\s*["\x27]org\.jetbrains\.kotlin\.android["\x27]\s*\)\s*version\s*["\x27][^"\x27]+["\x27"]',
+                  'id("org.jetbrains.kotlin.android") version "2.0.21"',
+                  s,
+              )
+              s = re.sub(
+                  r'id\s+["\x27]org\.jetbrains\.kotlin\.android["\x27]\s+version\s*["\x27][^"\x27]+["\x27"]',
+                  'id "org.jetbrains.kotlin.android" version "2.0.21"',
+                  s,
+              )
+
+              if "org.jetbrains.kotlin.android" not in s:
+                  s = re.sub(
+                      r'(plugins\s*\{)',
+                      r'\1\n    id "org.jetbrains.kotlin.android" version "2.0.21" apply false',
+                      s,
+                      count=1,
+                  )
+
+              with open(sg, "w", encoding="utf-8") as f:
+                  f.write(s)
+
+              print(f"=== {sg} ===")
+              print(s)
           EOF
 
       - name: Add Camera & Mic Permissions
