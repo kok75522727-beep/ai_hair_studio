@@ -34,7 +34,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String _selectedCategory = 'Auto';
   int _autoSeed = 0;
 
-  final List> _categories = const [
+final _categories = const [
     {
       'title': 'Hair Color',
       'icon': Icons.palette_rounded,
