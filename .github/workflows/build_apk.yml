@@ -24,7 +24,7 @@ jobs:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      - name: Initialize Android & Configure Kotlin 2.0.21 + SDK 35 + NDK 26
+      - name: Initialize Android & Configure Kotlin 2.1.0 + SDK 35 + NDK 26
         run: |
           rm -rf android
           flutter create . --platforms=android
@@ -57,9 +57,9 @@ jobs:
               updated_lines = []
               for line in content.splitlines():
                   if "org.jetbrains.kotlin.android" in line and "settings.gradle" in path:
-                      updated_lines.append('    id "org.jetbrains.kotlin.android" version "2.0.21" apply false')
+                      updated_lines.append('    id "org.jetbrains.kotlin.android" version "2.1.0" apply false')
                   elif "ext.kotlin_version" in line:
-                      updated_lines.append("    ext.kotlin_version = '2.0.21'")
+                      updated_lines.append("    ext.kotlin_version = '2.1.0'")
                   else:
                       updated_lines.append(line)
 
@@ -67,7 +67,7 @@ jobs:
 
               if "settings.gradle" in path and "org.jetbrains.kotlin.android" not in new_content:
                   target = "plugins {"
-                  replacement = 'plugins {\n    id "org.jetbrains.kotlin.android" version "2.0.21" apply false'
+                  replacement = 'plugins {\n    id "org.jetbrains.kotlin.android" version "2.1.0" apply false'
                   if target in new_content:
                       new_content = new_content.replace(target, replacement, 1)
 
