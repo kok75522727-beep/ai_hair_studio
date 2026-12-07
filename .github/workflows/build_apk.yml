@@ -24,12 +24,15 @@ jobs:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      - name: Initialize Android & Configure AGP + Kotlin + SDK 35 + NDK 26
+      - name: Initialize Android & Configure Kotlin 2.1.0 + AGP 8.3.2 + SDK 35 + NDK 26
         run: |
           rm -rf android
           flutter create . --platforms=android
           python3 - << 'EOF'
           import glob, re
+
+          kotlin_ver = "2.1.0"
+          agp_ver = "8.3.2"
 
           for path in glob.glob("android/**/build.gradle*", recursive=True) + glob.glob("android/**/settings.gradle*", recursive=True):
               with open(path, "r", encoding="utf-8") as f:
@@ -42,9 +45,16 @@ jobs:
               content = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 35", content)
               content = re.sub(r"targetSdkVersion\s+flutter\.targetSdkVersion", "targetSdkVersion 35", content)
 
-              # Upgrade Android Gradle Plugin (AGP) version safely
-              content = re.sub(r'(com\.android\.application["\']?\s*(?:version)?\s*["\']?)[0-9]+\.[0-9]+\.[0-9]+', r'\g<1>8.3.2', content)
-              content = re.sub(r'(com\.android\.tools\.build:gradle:)[0-9]+\.[0-9]+\.[0-9]+', r'\g<1>8.3.2', content)
+              content = re.sub(
+                  r'(com\.android\.application["\']?\s*(?:version)?\s*["\']?)[0-9]+\.[0-9]+\.[0-9]+',
+                  rf'\g<1>{agp_ver}',
+                  content,
+              )
+              content = re.sub(
+                  r'(com\.android\.tools\.build:gradle:)[0-9]+\.[0-9]+\.[0-9]+',
+                  rf'\g<1>{agp_ver}',
+                  content,
+              )
 
               if path.endswith("android/app/build.gradle") or path.endswith("android/app/build.gradle.kts"):
                   if "ndkVersion" in content:
@@ -57,25 +67,19 @@ jobs:
                           count=1,
                       )
 
-              updated_lines = []
-              for line in content.splitlines():
-                  if "org.jetbrains.kotlin.android" in line and "settings.gradle" in path:
-                      updated_lines.append('    id "org.jetbrains.kotlin.android" version "2.1.0" apply false')
-                  elif "ext.kotlin_version" in line:
-                      updated_lines.append("    ext.kotlin_version = '2.1.0'")
-                  else:
-                      updated_lines.append(line)
-
-              new_content = "\n".join(updated_lines) + "\n"
-
-              if "settings.gradle" in path and "org.jetbrains.kotlin.android" not in new_content:
-                  target = "plugins {"
-                  replacement = 'plugins {\n    id "org.jetbrains.kotlin.android" version "2.1.0" apply false'
-                  if target in new_content:
-                      new_content = new_content.replace(target, replacement, 1)
+              content = re.sub(
+                  r'(id\s+["\']org\.jetbrains\.kotlin\.android["\']\s+version\s+["\'])[^"\']+(["\'])',
+                  rf'\g<1>{kotlin_ver}\g<2>',
+                  content,
+              )
+              content = re.sub(
+                  r'(ext\.kotlin_version\s*=\s*["\'])[^"\']+(["\'])',
+                  rf'\g<1>{kotlin_ver}\g<2>',
+                  content,
+              )
 
               with open(path, "w", encoding="utf-8") as f:
-                  f.write(new_content)
+                  f.write(content)
 
           for props_path in glob.glob("android/gradle/wrapper/gradle-wrapper.properties"):
               with open(props_path, "r", encoding="utf-8") as f:
