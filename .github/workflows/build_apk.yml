@@ -24,7 +24,7 @@ jobs:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      - name: Initialize Android & Configure Kotlin 2.1.0 + SDK 35 + NDK 26
+      - name: Initialize Android & Configure AGP + Kotlin + SDK 35 + NDK 26
         run: |
           rm -rf android
           flutter create . --platforms=android
@@ -42,7 +42,10 @@ jobs:
               content = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 35", content)
               content = re.sub(r"targetSdkVersion\s+flutter\.targetSdkVersion", "targetSdkVersion 35", content)
 
-              # Set NDK version to 26.1.10909125 inside android { ... } in app/build.gradle(.kts)
+              # Upgrade Android Gradle Plugin (AGP) version
+              content = re.sub(r'(com\.android\.application["\']?\s*(?:version)?\s*["\']?)[^"\']+)', r'\g<1>8.3.2', content)
+              content = re.sub(r'(com\.android\.tools\.build:gradle:)[^"\']+', r'\g<1>8.3.2', content)
+
               if path.endswith("android/app/build.gradle") or path.endswith("android/app/build.gradle.kts"):
                   if "ndkVersion" in content:
                       content = re.sub(r'ndkVersion\s*=?\s*["\'][^"\']+["\']', 'ndkVersion = "26.1.10909125"', content)
@@ -74,9 +77,13 @@ jobs:
               with open(path, "w", encoding="utf-8") as f:
                   f.write(new_content)
 
-          with open("android/app/build.gradle", "r", encoding="utf-8") as f:
-              print("=== FINAL android/app/build.gradle ===")
-              print(f.read())
+          # Ensure Gradle wrapper supports AGP 8.3.2
+          for props_path in glob.glob("android/gradle/wrapper/gradle-wrapper.properties"):
+              with open(props_path, "r", encoding="utf-8") as f:
+                  props = f.read()
+              props = re.sub(r'gradle-[0-9.]+-(bin|all)\.zip', r'gradle-8.4-\1.zip', props)
+              with open(props_path, "w", encoding="utf-8") as f:
+                  f.write(props)
           EOF
 
       - name: Add Camera & Mic Permissions
