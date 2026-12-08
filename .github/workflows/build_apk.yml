@@ -91,16 +91,16 @@ jobs:
               rg = f.read()
 
           subproject_fix = """
-subprojects {
-    afterEvaluate { project ->
-        if (project.hasProperty('android')) {
-            project.android {
-                compileSdk = 35
-            }
-        }
-    }
-}
-"""
+          subprojects {
+              afterEvaluate { project ->
+                  if (project.hasProperty('android')) {
+                      project.android {
+                          compileSdk = 35
+                      }
+                  }
+              }
+          }
+          """
           if "afterEvaluate { project ->" not in rg:
               rg = rg + "\n" + subproject_fix
               with open(root_gradle, "w", encoding="utf-8") as f:
