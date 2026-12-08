@@ -91,17 +91,17 @@ jobs:
               rg = f.read()
 
           subproject_fix = """
-          subprojects {
-              afterEvaluate { project ->
-                  if (project.hasProperty('android')) {
-                      project.android {
-                          compileSdk = 35
-                      }
-                  }
-              }
-          }
-          """
-          if "afterEvaluate { project ->" not in rg:
+gradle.projectsEvaluated {
+    rootProject.allprojects { proj ->
+        if (proj.plugins.hasPlugin('com.android.library') || proj.plugins.hasPlugin('com.android.application')) {
+            proj.android {
+                compileSdk = 35
+            }
+        }
+    }
+}
+"""
+          if "gradle.projectsEvaluated" not in rg:
               rg = rg + "\n" + subproject_fix
               with open(root_gradle, "w", encoding="utf-8") as f:
                   f.write(rg)
@@ -112,10 +112,6 @@ jobs:
               props = re.sub(r'gradle-[0-9.]+-(bin|all)\.zip', r'gradle-8.4-\1.zip', props)
               with open(props_path, "w", encoding="utf-8") as f:
                   f.write(props)
-
-          with open("android/settings.gradle", "r", encoding="utf-8") as f:
-              print("=== FINAL android/settings.gradle ===")
-              print(f.read())
           EOF
 
       - name: Add Camera & Mic Permissions
