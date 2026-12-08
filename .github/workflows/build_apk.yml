@@ -90,19 +90,21 @@ jobs:
           with open(root_gradle, "r", encoding="utf-8") as f:
               rg = f.read()
 
-          subproject_fix = """
-gradle.projectsEvaluated {
-    rootProject.allprojects { proj ->
-        if (proj.plugins.hasPlugin('com.android.library') || proj.plugins.hasPlugin('com.android.application')) {
-            proj.android {
-                compileSdk = 35
-            }
-        }
-    }
-}
-"""
+          subproject_lines = [
+              "",
+              "gradle.projectsEvaluated {",
+              "    rootProject.allprojects { proj ->",
+              "        if (proj.plugins.hasPlugin('com.android.library') || proj.plugins.hasPlugin('com.android.application')) {",
+              "            proj.android {",
+              "                compileSdk = 35",
+              "            }",
+              "        }",
+              "    }",
+              "}",
+              "",
+          ]
           if "gradle.projectsEvaluated" not in rg:
-              rg = rg + "\n" + subproject_fix
+              rg = rg + "\n".join(subproject_lines)
               with open(root_gradle, "w", encoding="utf-8") as f:
                   f.write(rg)
 
