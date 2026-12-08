@@ -88,7 +88,7 @@ jobs:
                   f.write(props)
 
           with open("android/settings.gradle", "r", encoding="utf-8") as f:
-              print("=== android/settings.gradle ===")
+              print("=== FINAL android/settings.gradle ===")
               print(f.read())
           EOF
 
