@@ -1,9 +1,38 @@
-- name: Initialize Android & Configure Kotlin 2.1.0 + AGP 8.3.2 + SDK 35 + NDK 26
+name: Build Android APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+
+      - name: Initialize Android & Configure Kotlin 2.1.0 + AGP 8.3.2 + SDK 35 + NDK 26
         run: |
           rm -rf android
           flutter create . --platforms=android
           python3 - << 'EOF'
           import glob, re
+
+          kotlin_ver = "2.1.0"
+          agp_ver = "8.3.2"
 
           for path in glob.glob("android/**/build.gradle*", recursive=True) + glob.glob("android/**/settings.gradle*", recursive=True):
               with open(path, "r", encoding="utf-8") as f:
@@ -16,6 +45,17 @@
               content = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 35", content)
               content = re.sub(r"targetSdkVersion\s+flutter\.targetSdkVersion", "targetSdkVersion 35", content)
 
+              content = re.sub(
+                  r'(com\.android\.application["\']?\s*(?:version)?\s*["\']?)[0-9]+\.[0-9]+\.[0-9]+',
+                  rf'\g<1>{agp_ver}',
+                  content,
+              )
+              content = re.sub(
+                  r'(com\.android\.tools\.build:gradle:)[0-9]+\.[0-9]+\.[0-9]+',
+                  rf'\g<1>{agp_ver}',
+                  content,
+              )
+
               if path.endswith("android/app/build.gradle") or path.endswith("android/app/build.gradle.kts"):
                   if "ndkVersion" in content:
                       content = re.sub(r'ndkVersion\s*=?\s*["\'][^"\']+["\']', 'ndkVersion = "26.1.10909125"', content)
@@ -27,25 +67,44 @@
                           count=1,
                       )
 
-              content = re.sub(r'ext\.kotlin_version\s*=\s*["\'][^"\']+["\']', "ext.kotlin_version = '2.1.0'", content)
-              content = re.sub(r'(com\.android\.application["\']?\s*(?:version)?\s*["\']?)[0-9]+\.[0-9]+\.[0-9]+', r'\g<1>8.3.2', content)
-              content = re.sub(r'(com\.android\.tools\.build:gradle:)[0-9]+\.[0-9]+\.[0-9]+', r'\g<1>8.3.2', content)
+              new_lines = []
+              for line in content.splitlines():
+                  if "org.jetbrains.kotlin.android" in line and "version" in line:
+                      line = re.sub(r'(version\s+["\'])[0-9]+\.[0-9]+\.[0-9]+(["\'])', rf'\g<1>{kotlin_ver}\g<2>', line)
+                  if "ext.kotlin_version" in line:
+                      line = re.sub(r'(["\'])[0-9]+\.[0-9]+\.[0-9]+(["\'])', rf'\g<1>{kotlin_ver}\g<2>', line)
+                  new_lines.append(line)
+
+              content = "\n".join(new_lines) + "\n"
 
               with open(path, "w", encoding="utf-8") as f:
                   f.write(content)
 
-          settings_path = "android/settings.gradle"
-          with open(settings_path, "r", encoding="utf-8") as f:
-              sg = f.read()
+          for props_path in glob.glob("android/gradle/wrapper/gradle-wrapper.properties"):
+              with open(props_path, "r", encoding="utf-8") as f:
+                  props = f.read()
+              props = re.sub(r'gradle-[0-9.]+-(bin|all)\.zip', r'gradle-8.4-\1.zip', props)
+              with open(props_path, "w", encoding="utf-8") as f:
+                  f.write(props)
 
-          sg = re.sub(
-              r'(id\s+["\']org\.jetbrains\.kotlin\.android["\']\s+version\s+["\'])[^"\']+(["\'])',
-              r'\g<1>2.1.0\g<2>',
-              sg,
-          )
-          with open(settings_path, "w", encoding="utf-8") as f:
-              f.write(sg)
-
-          print("=== SETTINGS.GRADLE ===")
-          print(sg)
+          with open("android/settings.gradle", "r", encoding="utf-8") as f:
+              print("=== android/settings.gradle ===")
+              print(f.read())
           EOF
+
+      - name: Add Camera & Mic Permissions
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's/<application/<uses-permission android:name="android.permission.CAMERA" \/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="com.android.vending.BILLING" \/>\n    <application/' $MANIFEST
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-Hair-Studio-Release-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
