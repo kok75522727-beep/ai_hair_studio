@@ -24,14 +24,14 @@ jobs:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      - name: Initialize Android & Configure Kotlin 2.1.0 + AGP 8.3.2 + SDK 35 + NDK 26
+      - name: Initialize Android & Configure Kotlin 2.1.20 + AGP 8.3.2 + SDK 35 + NDK 26
         run: |
           rm -rf android
           flutter create . --platforms=android
           python3 - << 'EOF'
           import glob, re
 
-          kotlin_ver = "2.1.0"
+          kotlin_ver = "2.1.20"
           agp_ver = "8.3.2"
 
           for path in glob.glob("android/**/build.gradle*", recursive=True) + glob.glob("android/**/settings.gradle*", recursive=True):
@@ -67,15 +67,21 @@ jobs:
                           count=1,
                       )
 
-              new_lines = []
-              for line in content.splitlines():
-                  if "org.jetbrains.kotlin.android" in line and "version" in line:
-                      line = re.sub(r'(version\s+["\'])[0-9]+\.[0-9]+\.[0-9]+(["\'])', rf'\g<1>{kotlin_ver}\g<2>', line)
-                  if "ext.kotlin_version" in line:
-                      line = re.sub(r'(["\'])[0-9]+\.[0-9]+\.[0-9]+(["\'])', rf'\g<1>{kotlin_ver}\g<2>', line)
-                  new_lines.append(line)
-
-              content = "\n".join(new_lines) + "\n"
+              content = re.sub(
+                  r'(org\.jetbrains\.kotlin\.android["\']?\s*(?:version)?\s*["\']?)[^"\'\s]+',
+                  rf'\g<1>{kotlin_ver}',
+                  content,
+              )
+              content = re.sub(
+                  r'(kotlin-gradle-plugin:)[^"\'\s]+',
+                  rf'\g<1>{kotlin_ver}',
+                  content,
+              )
+              content = re.sub(
+                  r'(ext\.kotlin_version\s*=\s*["\'])[^"\']+(["\'])',
+                  rf'\g<1>{kotlin_ver}\g<2>',
+                  content,
+              )
 
               with open(path, "w", encoding="utf-8") as f:
                   f.write(content)
