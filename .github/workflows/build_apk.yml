@@ -24,15 +24,12 @@ jobs:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      - name: Initialize Android & Configure Kotlin 2.1.20 + AGP 8.3.2 + SDK 35 + NDK 26
+      - name: Initialize Android & Configure SDK 35 + NDK 26
         run: |
           rm -rf android
           flutter create . --platforms=android
           python3 - << 'EOF'
           import glob, re
-
-          kotlin_ver = "2.1.20"
-          agp_ver = "8.3.2"
 
           for path in glob.glob("android/**/build.gradle*", recursive=True) + glob.glob("android/**/settings.gradle*", recursive=True):
               with open(path, "r", encoding="utf-8") as f:
@@ -45,17 +42,6 @@ jobs:
               content = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 35", content)
               content = re.sub(r"targetSdkVersion\s+flutter\.targetSdkVersion", "targetSdkVersion 35", content)
 
-              content = re.sub(
-                  r'(com\.android\.application["\']?\s*(?:version)?\s*["\']?)[0-9]+\.[0-9]+\.[0-9]+',
-                  rf'\g<1>{agp_ver}',
-                  content,
-              )
-              content = re.sub(
-                  r'(com\.android\.tools\.build:gradle:)[0-9]+\.[0-9]+\.[0-9]+',
-                  rf'\g<1>{agp_ver}',
-                  content,
-              )
-
               if path.endswith("android/app/build.gradle") or path.endswith("android/app/build.gradle.kts"):
                   if "ndkVersion" in content:
                       content = re.sub(r'ndkVersion\s*=?\s*["\'][^"\']+["\']', 'ndkVersion = "26.1.10909125"', content)
@@ -67,46 +53,8 @@ jobs:
                           count=1,
                       )
 
-              content = re.sub(
-                  r'(org\.jetbrains\.kotlin\.android["\']?\s*(?:version)?\s*["\']?)[^"\'\s]+',
-                  rf'\g<1>{kotlin_ver}',
-                  content,
-              )
-              content = re.sub(
-                  r'(kotlin-gradle-plugin:)[^"\'\s]+',
-                  rf'\g<1>{kotlin_ver}',
-                  content,
-              )
-              content = re.sub(
-                  r'(ext\.kotlin_version\s*=\s*["\'])[^"\']+(["\'])',
-                  rf'\g<1>{kotlin_ver}\g<2>',
-                  content,
-              )
-
               with open(path, "w", encoding="utf-8") as f:
                   f.write(content)
-
-          root_gradle = "android/build.gradle"
-          with open(root_gradle, "r", encoding="utf-8") as f:
-              rg = f.read()
-
-          subproject_lines = [
-              "",
-              "gradle.projectsEvaluated {",
-              "    rootProject.allprojects { proj ->",
-              "        if (proj.plugins.hasPlugin('com.android.library') || proj.plugins.hasPlugin('com.android.application')) {",
-              "            proj.android {",
-              "                compileSdk = 35",
-              "            }",
-              "        }",
-              "    }",
-              "}",
-              "",
-          ]
-          if "gradle.projectsEvaluated" not in rg:
-              rg = rg + "\n".join(subproject_lines)
-              with open(root_gradle, "w", encoding="utf-8") as f:
-                  f.write(rg)
 
           for props_path in glob.glob("android/gradle/wrapper/gradle-wrapper.properties"):
               with open(props_path, "r", encoding="utf-8") as f:
@@ -116,7 +64,7 @@ jobs:
                   f.write(props)
           EOF
 
-      - name: Add Camera & Mic Permissions
+      - name: Add Permissions
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's/<application/<uses-permission android:name="android.permission.CAMERA" \/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="com.android.vending.BILLING" \/>\n    <application/' $MANIFEST
