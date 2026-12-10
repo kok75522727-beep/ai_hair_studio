@@ -24,15 +24,16 @@ jobs:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      - name: Initialize Android & Configure Kotlin 2.1.20 + AGP 8.3.2 + SDK 35 + NDK 26
+      - name: Initialize Android & Configure Kotlin 2.0.21 + AGP 8.3.2 + SDK 35 + NDK 25
         run: |
           rm -rf android
           flutter create . --platforms=android
           python3 - << 'EOF'
           import glob, re
 
-          kotlin_ver = "2.1.20"
+          kotlin_ver = "2.0.21"
           agp_ver = "8.3.2"
+          ndk_ver = "25.1.8937393"
 
           for path in glob.glob("android/**/build.gradle*", recursive=True) + glob.glob("android/**/settings.gradle*", recursive=True):
               with open(path, "r", encoding="utf-8") as f:
@@ -46,8 +47,8 @@ jobs:
               content = re.sub(r"targetSdkVersion\s+flutter\.targetSdkVersion", "targetSdkVersion 35", content)
 
               content = re.sub(
-                  r'(com\.android\.application["\']?\s*(?:version)?\s*["\']?)[0-9]+\.[0-9]+\.[0-9]+',
-                  rf'\g<1>{agp_ver}',
+                  r'(com\.android\.application["\']?\s*(?:\)\s*)?version\s*\(?["\'])[^"\']+(["\'])',
+                  rf'\g<1>{agp_ver}\g<2>',
                   content,
               )
               content = re.sub(
@@ -57,7 +58,7 @@ jobs:
               )
 
               content = re.sub(
-                  r'(org\.jetbrains\.kotlin\.android[\s\S]*?version\s+["\'])[^"\']+(["\'])',
+                  r'(org\.jetbrains\.kotlin\.android["\']?\s*(?:\)\s*)?version\s*\(?["\'])[^"\']+(["\'])',
                   rf'\g<1>{kotlin_ver}\g<2>',
                   content,
               )
@@ -79,11 +80,11 @@ jobs:
 
               if path.endswith("android/app/build.gradle") or path.endswith("android/app/build.gradle.kts"):
                   if "ndkVersion" in content:
-                      content = re.sub(r'ndkVersion\s*=?\s*["\'][^"\']+["\']', 'ndkVersion = "26.1.10909125"', content)
+                      content = re.sub(r'ndkVersion\s*=?\s*["\'][^"\']+["\']', f'ndkVersion = "{ndk_ver}"', content)
                   else:
                       content = re.sub(
                           r'(android\s*\{)',
-                          r'\1\n    ndkVersion = "26.1.10909125"',
+                          rf'\1\n    ndkVersion = "{ndk_ver}"',
                           content,
                           count=1,
                       )
@@ -97,11 +98,6 @@ jobs:
               props = re.sub(r'gradle-[0-9.]+-(bin|all)\.zip', r'gradle-8.4-\1.zip', props)
               with open(props_path, "w", encoding="utf-8") as f:
                   f.write(props)
-
-          for sg in glob.glob("android/settings.gradle*"):
-              with open(sg, "r", encoding="utf-8") as f:
-                  print(f"=== {sg} ===")
-                  print(f.read())
           EOF
 
       - name: Add Permissions
