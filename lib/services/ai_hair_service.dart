@@ -19,10 +19,7 @@ class AiHairResult {
 }
 
 class AiHairService {
-  // ဒီနေရာမှာ Gemini API Key ထည့်ပါ (ဥပမာ 'AIzaSy...')
   static const String _apiKey = 'AQ.Ab8RN6KToydRl-PpxPlq4Ykh5_dUzHdYCv1KHZyDN11g5BcHnA';
-
-  // Gemini image-capable model
   static const String _model = 'gemini-2.5-flash-image';
 
   static const List<String> _autoPresets = [
@@ -92,7 +89,7 @@ class AiHairService {
         success: false,
         imageBytes: sourceImageBytes,
         appliedStyle: selectedStyle,
-        message: 'ai_hair_service.dart ထဲတွင် API Key ထည့်ရန် လိုအပ်ပါသည်။ မူလပုံကို ပြသထားပါသည်။',
+        message: 'API Key ထည့်ရန် လိုအပ်ပါသည်။ မူလပုံကို ပြသထားပါသည်။',
         isMockFallback: true,
       );
     }
@@ -187,3 +184,5 @@ class AiHairService {
         message: 'ချိတ်ဆက်မှု အခက်အခဲရှိပါသည်။ မူလပုံကို ပြသထားပါသည်။',
       );
     }
+  }
+}
