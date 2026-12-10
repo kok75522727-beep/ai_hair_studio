@@ -56,14 +56,22 @@ jobs:
                   content,
               )
 
-              new_lines = []
-              for line in content.splitlines():
-                  if "org.jetbrains.kotlin.android" in line and "version" in line:
-                      line = re.sub(r'(version\s+["\'])[^"\']+(["\'])', rf'\g<1>{kotlin_ver}\g<2>', line)
-                  line = re.sub(r'(kotlin-gradle-plugin:)[^"\'\s]+', rf'\g<1>{kotlin_ver}', line)
-                  line = re.sub(r'(ext\.kotlin_version\s*=\s*["\'])[^"\']+(["\'])', rf'\g<1>{kotlin_ver}\g<2>', line)
-                  new_lines.append(line)
-              content = "\n".join(new_lines) + "\n"
+              content = re.sub(
+                  r'(org\.jetbrains\.kotlin\.android["\']?\s*(?:\)\s*)?version\s*\(?["\'])[^"\']+(["\'])',
+                  rf'\g<1>{kotlin_ver}\g<2>',
+                  content,
+                  flags=re.DOTALL,
+              )
+              content = re.sub(
+                  r'(kotlin-gradle-plugin:)[^"\'\s]+',
+                  rf'\g<1>{kotlin_ver}',
+                  content,
+              )
+              content = re.sub(
+                  r'(ext\.kotlin_version\s*=\s*["\'])[^"\']+(["\'])',
+                  rf'\g<1>{kotlin_ver}\g<2>',
+                  content,
+              )
 
               if path.endswith("android/app/build.gradle") or path.endswith("android/app/build.gradle.kts"):
                   if "ndkVersion" in content:
