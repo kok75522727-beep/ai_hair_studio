@@ -24,7 +24,7 @@ jobs:
           flutter-version: '3.24.0'
           channel: 'stable'
 
-      - name: Initialize Android & Configure Kotlin + AGP + SDK 35 + NDK 26
+      - name: Initialize Android & Configure Kotlin 2.1.20 + AGP 8.3.2 + SDK 35 + NDK 26
         run: |
           rm -rf android
           flutter create . --platforms=android
@@ -56,21 +56,14 @@ jobs:
                   content,
               )
 
-              content = re.sub(
-                  r'(id\s+["\']org\.jetbrains\.kotlin\.android["\']\s+version\s+["\'])[^"\']+(["\'])',
-                  rf'\g<1>{kotlin_ver}\g<2>',
-                  content,
-              )
-              content = re.sub(
-                  r'(kotlin-gradle-plugin:)[^"\'\s]+',
-                  rf'\g<1>{kotlin_ver}',
-                  content,
-              )
-              content = re.sub(
-                  r'(ext\.kotlin_version\s*=\s*["\'])[^"\']+(["\'])',
-                  rf'\g<1>{kotlin_ver}\g<2>',
-                  content,
-              )
+              new_lines = []
+              for line in content.splitlines():
+                  if "org.jetbrains.kotlin.android" in line and "version" in line:
+                      line = re.sub(r'(version\s+["\'])[^"\']+(["\'])', rf'\g<1>{kotlin_ver}\g<2>', line)
+                  line = re.sub(r'(kotlin-gradle-plugin:)[^"\'\s]+', rf'\g<1>{kotlin_ver}', line)
+                  line = re.sub(r'(ext\.kotlin_version\s*=\s*["\'])[^"\']+(["\'])', rf'\g<1>{kotlin_ver}\g<2>', line)
+                  new_lines.append(line)
+              content = "\n".join(new_lines) + "\n"
 
               if path.endswith("android/app/build.gradle") or path.endswith("android/app/build.gradle.kts"):
                   if "ndkVersion" in content:
@@ -92,6 +85,11 @@ jobs:
               props = re.sub(r'gradle-[0-9.]+-(bin|all)\.zip', r'gradle-8.4-\1.zip', props)
               with open(props_path, "w", encoding="utf-8") as f:
                   f.write(props)
+
+          for sg in glob.glob("android/settings.gradle*"):
+              with open(sg, "r", encoding="utf-8") as f:
+                  print(f"=== {sg} ===")
+                  print(f.read())
           EOF
 
       - name: Add Permissions
