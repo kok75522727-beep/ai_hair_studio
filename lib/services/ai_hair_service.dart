@@ -19,7 +19,10 @@ class AiHairResult {
 }
 
 class AiHairService {
+  // ဒီနေရာမှာ Gemini API Key ထည့်ပါ (ဥပမာ 'AIzaSy...')
   static const String _apiKey = 'AQ.Ab8RN6KToydRl-PpxPlq4Ykh5_dUzHdYCv1KHZyDN11g5BcHnA';
+
+  // Gemini image-capable model
   static const String _model = 'gemini-2.5-flash-image';
 
   static const List<String> _autoPresets = [
@@ -89,7 +92,7 @@ class AiHairService {
         success: false,
         imageBytes: sourceImageBytes,
         appliedStyle: selectedStyle,
-        message: 'API Key ထည့်ရန် လိုအပ်ပါသည်။ မူလပုံကို ပြသထားပါသည်။',
+        message: 'ai_hair_service.dart ထဲတွင် API Key ထည့်ရန် လိုအပ်ပါသည်။ မူလပုံကို ပြသထားပါသည်။',
         isMockFallback: true,
       );
     }
@@ -103,15 +106,19 @@ class AiHairService {
         'Strictly keep the person\'s face, facial structure, eyes, eyebrows, nose, mouth, expressions, skin tone, ears, neck, clothing, and background completely unchanged. '
         'Make the hair look realistic, natural, and well-blended with the lighting.';
 
+    final String cleanKey = _apiKey.trim();
     final Uri uri = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/$_model:generateContent?key=${_apiKey.trim()}',
+      'https://generativelanguage.googleapis.com/v1beta/models/$_model:generateContent?key=$cleanKey',
     );
 
     try {
       final response = await http
           .post(
             uri,
-            headers: {'Content-Type': 'application/json'},
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': cleanKey,
+            },
             body: jsonEncode({
               'contents': [
                 {
@@ -134,11 +141,21 @@ class AiHairService {
           .timeout(const Duration(seconds: 45));
 
       if (response.statusCode != 200) {
+        String detail = '';
+        try {
+          final errJson = jsonDecode(response.body);
+          if (errJson is Map && errJson['error'] is Map) {
+            detail = (errJson['error']['message'] ?? '').toString();
+          }
+        } catch (_) {}
+        final shortDetail = detail.isNotEmpty
+            ? ' (${detail.length > 70 ? detail.substring(0, 70) : detail})'
+            : '';
         return AiHairResult(
           success: false,
           imageBytes: sourceImageBytes,
           appliedStyle: selectedStyle,
-          message: 'AI Server Error (${response.statusCode})။ မူလပုံကို ဆက်ပြထားပါသည်။',
+          message: 'AI Server Error (${response.statusCode})$shortDetail',
         );
       }
 
@@ -186,3 +203,6 @@ class AiHairService {
     }
   }
 }
+```[cite: 16]
+
+ဒါကို save လုပ်ပြီး push တင်စမ်းကြည့်ပါ အကို—တစ်ခုခု ထူးခြားရင် ဒါမှမဟုတ် error တစ်ခုခု ပေါ်ရင် ပြန်ပြောပေးပါ။
