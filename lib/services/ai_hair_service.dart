@@ -19,10 +19,7 @@ class AiHairResult {
 }
 
 class AiHairService {
-  // ဒီနေရာမှာ Gemini API Key ထည့်ပါ (ဥပမာ 'AIzaSy...')
   static const String _apiKey = 'AQ.Ab8RN6KToydRl-PpxPlq4Ykh5_dUzHdYCv1KHZyDN11g5BcHnA';
-
-  // Gemini image-capable model
   static const String _model = 'gemini-2.5-flash-image';
 
   static const List<String> _autoPresets = [
@@ -34,46 +31,25 @@ class AiHairService {
 
   String _buildCategoryInstruction(String styleText) {
     final String s = styleText.toLowerCase();
-
-    if (s.contains('hair color') ||
-        s.contains('color') ||
-        s.contains('tone') ||
-        s.contains('shade') ||
-        s.contains('highlight')) {
-      return 'Change hair color and tone while keeping the existing haircut shape, layers, and length as consistent as possible.';
+    if (s.contains('color') || s.contains('tone') || s.contains('shade') || s.contains('highlight')) {
+      return 'Change hair color and tone while keeping existing haircut shape and length consistent.';
     }
-    if (s.contains('haircut') ||
-        s.contains('bob') ||
-        s.contains('crop') ||
-        s.contains('layered')) {
-      return 'Reshape the haircut, layers, and hair outline naturally to fit the person\'s face shape.';
+    if (s.contains('haircut') || s.contains('bob') || s.contains('crop') || s.contains('layered')) {
+      return 'Reshape haircut, layers, and hair outline naturally to fit the face.';
     }
-    if (s.contains('hair styler') ||
-        s.contains('styler') ||
-        s.contains('style') ||
-        s.contains('waves') ||
-        s.contains('volume')) {
-      return 'Style the hair with natural waves, texture, and volume while keeping realistic hair flow.';
+    if (s.contains('styler') || s.contains('style') || s.contains('waves') || s.contains('volume')) {
+      return 'Style the hair with natural waves, texture, and volume.';
     }
-    if (s.contains('hair care') ||
-        s.contains('care') ||
-        s.contains('nourished') ||
-        s.contains('smooth') ||
-        s.contains('shiny')) {
-      return 'Make the existing hair look healthier, smoother, softer, and naturally shiny without changing the main cut.';
+    if (s.contains('care') || s.contains('nourished') || s.contains('smooth') || s.contains('shiny')) {
+      return 'Make existing hair look healthier, smoother, softer, and naturally shiny.';
     }
-    if (s.contains('hair length') ||
-        s.contains('length') ||
-        s.contains('shoulder') ||
-        s.contains('short') ||
-        s.contains('long')) {
-      return 'Adjust overall hair length naturally while keeping the face and background untouched.';
+    if (s.contains('length') || s.contains('shoulder') || s.contains('short') || s.contains('long')) {
+      return 'Adjust overall hair length naturally while keeping face and background untouched.';
     }
-    if (s.contains('gray hair') || s.contains('gray') || s.contains('grey')) {
-      return 'Naturally blend and cover gray hair strands with a natural hair shade.';
+    if (s.contains('gray') || s.contains('grey')) {
+      return 'Naturally blend and cover gray hair strands with a natural shade.';
     }
-
-    return 'Apply a balanced, natural hair makeover suited to the person while keeping face and background unchanged.';
+    return 'Apply a natural hair makeover while keeping face and background unchanged.';
   }
 
   Future<AiHairResult> transformHair({
@@ -87,26 +63,24 @@ class AiHairService {
         ? requestedCategoryOrPrompt.trim()
         : _autoPresets[autoSeed % _autoPresets.length];
 
-    if (_apiKey.trim().isEmpty || _apiKey.trim() == 'AIza...') {
+    final String cleanKey = _apiKey.trim();
+    if (cleanKey.isEmpty) {
       return AiHairResult(
         success: false,
         imageBytes: sourceImageBytes,
         appliedStyle: selectedStyle,
-        message: 'ai_hair_service.dart ထဲတွင် API Key ထည့်ရန် လိုအပ်ပါသည်။ မူလပုံကို ပြသထားပါသည်။',
+        message: 'API Key မထည့်ရသေးပါ။ မူလပုံကို ပြသထားပါသည်။',
         isMockFallback: true,
       );
     }
 
     final String categoryFocus = _buildCategoryInstruction(selectedStyle);
-
     final String prompt =
-        'You are a professional hair and beauty photo editor. '
         'Edit ONLY the person\'s hair in this photo to apply: "$selectedStyle". '
-        'Task instruction: $categoryFocus '
-        'Strictly keep the person\'s face, facial structure, eyes, eyebrows, nose, mouth, expressions, skin tone, ears, neck, clothing, and background completely unchanged. '
+        'Focus: $categoryFocus '
+        'Keep the person\'s face, eyes, eyebrows, nose, mouth, skin tone, expressions, clothing, and background completely unchanged. '
         'Make the hair look realistic, natural, and well-blended with the lighting.';
 
-    final String cleanKey = _apiKey.trim();
     final Uri uri = Uri.parse(
       'https://generativelanguage.googleapis.com/v1beta/models/$_model:generateContent?key=$cleanKey',
     );
@@ -201,3 +175,5 @@ class AiHairService {
         message: 'ချိတ်ဆက်မှု အခက်အခဲရှိပါသည်။ မူလပုံကို ပြသထားပါသည်။',
       );
     }
+  }
+}
