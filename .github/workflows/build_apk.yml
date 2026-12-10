@@ -57,10 +57,14 @@ jobs:
               )
 
               content = re.sub(
-                  r'(org\.jetbrains\.kotlin\.android["\']?\s*(?:\)\s*)?version\s*\(?["\'])[^"\']+(["\'])',
+                  r'(org\.jetbrains\.kotlin\.android[\s\S]*?version\s+["\'])[^"\']+(["\'])',
                   rf'\g<1>{kotlin_ver}\g<2>',
                   content,
-                  flags=re.DOTALL,
+              )
+              content = re.sub(
+                  r'(kotlin\s*\(\s*["\']android["\']\s*\)\s*version\s+["\'])[^"\']+(["\'])',
+                  rf'\g<1>{kotlin_ver}\g<2>',
+                  content,
               )
               content = re.sub(
                   r'(kotlin-gradle-plugin:)[^"\'\s]+',
