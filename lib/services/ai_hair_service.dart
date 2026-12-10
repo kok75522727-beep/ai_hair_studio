@@ -19,10 +19,10 @@ class AiHairResult {
 }
 
 class AiHairService {
-  // လိုအပ်ပါက ဒီနေရာမှာ Gemini / AI API Key ထည့်စမ်းသပ်နိုင်ပါတယ် (လောလောဆယ် ဗလာထားပါ)
-  static const String _apiKey = '';
+  // ဒီနေရာမှာ Gemini API Key ထည့်ပါ (ဥပမာ 'AIzaSy...')
+  static const String _apiKey = 'AQ.Ab8RN6KToydRl-PpxPlq4Ykh5_dUzHdYCv1KHZyDN11g5BcHnA';
 
-  // Gemini image-capable model endpoint (လိုအပ်ပါက ပြောင်းသုံးနိုင်ပါတယ်)
+  // Gemini image-capable model
   static const String _model = 'gemini-2.5-flash-image';
 
   static const List<String> _autoPresets = [
@@ -32,7 +32,50 @@ class AiHairService {
     'Sleek Shoulder Length & Subtle Caramel Highlights',
   ];
 
-  /// ပုံ (Camera Capture သို့မဟုတ် Gallery Upload) ကို လက်ခံပြီး AI ဆံပင်ပြောင်းလဲမှု လုပ်ဆောင်မည်
+  String _buildCategoryInstruction(String styleText) {
+    final String s = styleText.toLowerCase();
+
+    if (s.contains('hair color') ||
+        s.contains('color') ||
+        s.contains('tone') ||
+        s.contains('shade') ||
+        s.contains('highlight')) {
+      return 'Change hair color and tone while keeping the existing haircut shape, layers, and length as consistent as possible.';
+    }
+    if (s.contains('haircut') ||
+        s.contains('bob') ||
+        s.contains('crop') ||
+        s.contains('layered')) {
+      return 'Reshape the haircut, layers, and hair outline naturally to fit the person\'s face shape.';
+    }
+    if (s.contains('hair styler') ||
+        s.contains('styler') ||
+        s.contains('style') ||
+        s.contains('waves') ||
+        s.contains('volume')) {
+      return 'Style the hair with natural waves, texture, and volume while keeping realistic hair flow.';
+    }
+    if (s.contains('hair care') ||
+        s.contains('care') ||
+        s.contains('nourished') ||
+        s.contains('smooth') ||
+        s.contains('shiny')) {
+      return 'Make the existing hair look healthier, smoother, softer, and naturally shiny without changing the main cut.';
+    }
+    if (s.contains('hair length') ||
+        s.contains('length') ||
+        s.contains('shoulder') ||
+        s.contains('short') ||
+        s.contains('long')) {
+      return 'Adjust overall hair length naturally while keeping the face and background untouched.';
+    }
+    if (s.contains('gray hair') || s.contains('gray') || s.contains('grey')) {
+      return 'Naturally blend and cover gray hair strands with a natural hair shade.';
+    }
+
+    return 'Apply a balanced, natural hair makeover suited to the person while keeping face and background unchanged.';
+  }
+
   Future<AiHairResult> transformHair({
     required Uint8List sourceImageBytes,
     String mimeType = 'image/jpeg',
@@ -44,24 +87,27 @@ class AiHairService {
         ? requestedCategoryOrPrompt.trim()
         : _autoPresets[autoSeed % _autoPresets.length];
 
-    // API Key မထည့်ရသေးရင် App မရပ်သွားစေဘဲ ရှင်းလင်းတဲ့ fallback ပြန်ပေးမယ်
-    if (_apiKey.trim().isEmpty) {
+    if (_apiKey.trim().isEmpty || _apiKey.trim() == 'AIza...') {
       return AiHairResult(
         success: false,
         imageBytes: sourceImageBytes,
         appliedStyle: selectedStyle,
-        message: 'AI API Key မထည့်ရသေးပါ။ မူလပုံကို ပြသထားပါသည်။',
+        message: 'ai_hair_service.dart ထဲတွင် API Key ထည့်ရန် လိုအပ်ပါသည်။ မူလပုံကို ပြသထားပါသည်။',
         isMockFallback: true,
       );
     }
 
+    final String categoryFocus = _buildCategoryInstruction(selectedStyle);
+
     final String prompt =
-        'Edit only the person\'s hair in this photo to apply: "$selectedStyle". '
-        'Keep the person\'s face, eyes, mouth, skin tone, expressions, clothing, and background completely unchanged. '
+        'You are a professional hair and beauty photo editor. '
+        'Edit ONLY the person\'s hair in this photo to apply: "$selectedStyle". '
+        'Task instruction: $categoryFocus '
+        'Strictly keep the person\'s face, facial structure, eyes, eyebrows, nose, mouth, expressions, skin tone, ears, neck, clothing, and background completely unchanged. '
         'Make the hair look realistic, natural, and well-blended with the lighting.';
 
     final Uri uri = Uri.parse(
-      'https://generativelanguage.googleapis.com/v1beta/models/$_model:generateContent?key=$_apiKey',
+      'https://generativelanguage.googleapis.com/v1beta/models/$_model:generateContent?key=${_apiKey.trim()}',
     );
 
     try {
@@ -143,3 +189,6 @@ class AiHairService {
     }
   }
 }
+```[cite: 16]
+
+ဒါကို save လုပ်ပြီး push တင်စမ်းကြည့်ပါ အကို—တစ်ခုခု ထူးခြားရင် ဒါမှမဟုတ် error တစ်ခုခု ပေါ်ရင် ပြန်ပြောပေးပါ။
