@@ -19,7 +19,7 @@ class AiHairResult {
 }
 
 class AiHairService {
-  static const String _apiKey = 'AQ.Ab8RN6KToydRl-PpxPlq4Ykh5_dUzHdYCv1KHZyDN11g5BcHnA';
+  static const String _apiKey = 'AQ.Ab8RN6JvjV_jvRzOgrKLSZ1bnylj-xU1uC1sknorz-L_bzkZHA';
   static const String _model = 'gemini-2.5-flash-image';
 
   static const List<String> _autoPresets = [
